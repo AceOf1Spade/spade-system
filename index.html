@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#07070a">
   <title>SPADE SYSTEM</title>
-  <link rel="stylesheet" href="style.css?v=2.0.2">
-</head>
+  <link rel="stylesheet" href="style.css?v=3.0-trial-1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"></head>
 <body>
   <div id="app" class="app-shell">
     <header class="topbar">
@@ -18,7 +18,7 @@
         </div>
       </button>
       <div class="top-actions">
-        <button class="icon-btn" id="notificationsBtn" title="System alerts">!</button>
+        <button class="icon-btn" onclick="document.getElementById('restoreSave').click()" title="Restore save" aria-label="Restore save">↑</button><button class="icon-btn" id="notificationsBtn" title="System alerts">!</button>
         <button class="profile-button" data-open="profile">S</button>
       </div>
     </header>
@@ -27,7 +27,7 @@
 
       <!-- HOME -->
       <section class="page active" data-page="home">
-        <section class="hero-card">
+        <section class="panel world-panel"><p class="eyebrow">WORLD STATUS</p><strong id="worldClock"></strong><p id="worldWeather" class="small"></p><button class="text-button" id="weatherToggle"></button></section><section class="panel awakening-panel" id="awakening"></section><section class="hero-card">
           <div class="hero-top">
             <div>
               <p class="eyebrow">PLAYER</p>
@@ -235,6 +235,6 @@
   </div>
 
   <div id="systemToast" class="system-toast"></div>
-  <script src="script.js?v=2.0.2"></script>
-</body>
+  <script src="script.js?v=3.0-trial-1"></script>
+<section hidden><input type="file" id="restoreSave" accept=".json,application/json"></section><script src="awakening.js?v=3.0-trial-1"></script><script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(console.warn);</script></body>
 </html>

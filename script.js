@@ -308,6 +308,20 @@ SPADE_STRUCTURED_DAYS[1]=[["Optional Core",[["bench_garhammer",2,10],["side_plan
 SPADE_STRUCTURED_DAYS[5]=[["Optional Core",[["bench_reverse_crunch",2,12],["dead_bug",2,8]]],["Mobility",[["thoracic_rotations",1,6],["hip_9090",1,10]]]];
 SPADE_STRUCTURED_DAYS[0]=[["Recovery / Easy Mobility",[["cat_cow",1,8],["hip_9090",1,10],["cool_breath",1,5]]]];
 Object.assign(SPADE_TRAINING_MINUTES,{0:10,1:12,2:50,5:12});
+// Side/hip specialization: rotate, rather than stack every oblique movement.
+// Existing saved custom templates remain untouched; Restore Default to opt into these.
+SPADE_STRUCTURED_DAYS[2]=SPADE_STRUCTURED_DAYS[2].map(([phase,entries])=>
+  phase==="Inside · Core Focus"?[phase,[["bench_garhammer",3,10],["bench_reverse_crunch",2,12],["side_plank_hip_lift",2,10]]]:[phase,entries]
+);
+SPADE_STRUCTURED_DAYS[4]=SPADE_STRUCTURED_DAYS[4].map(([phase,entries])=>
+  phase==="Inside · Core"?[phase,[["knee_raise",2,10],["suitcase_carry",2,30]]]:[phase,entries]
+);
+SPADE_STRUCTURED_DAYS[6]=SPADE_STRUCTURED_DAYS[6].map(([phase,entries])=>
+  phase==="Inside · Core"?[phase,[["bench_reverse_crunch",2,12],["side_plank",2,25]]]:
+  phase==="Inside · Mobility"?[phase,[["side_lying_hip_raise",2,12],...entries]]:[phase,entries]
+);
+SPADE_STRUCTURED_DAYS[1]=[["Optional Sides + Hips",[["side_plank_hip_lift",2,10],["side_lying_hip_raise",2,12]]],["Mobility",[["hip_9090",1,10]]]];
+SPADE_STRUCTURED_DAYS[5]=[["Optional Core + Control",[["dead_bug",2,8],["standing_knee_elbow",2,10]]],["Mobility",[["thoracic_rotations",1,6]]]];
 const SPADE_LIFT_DAYS=[2,4,6];
 const SPADE_SESSION_NAMES={2:"Full Body A · Strength + Core Focus",4:"Full Body B · Calisthenics + Mobility",6:"Full Body C · Strength + Athleticism"};
 const SPADE_WEEKDAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
@@ -390,6 +404,15 @@ const SPADE_BENCH_CORE=[
  {id:"bench_garhammer",name:"Flat-Bench Garhammer Raise",family:"Core",focus:"Abdominal Pelvic Curl",difficulty:"Beginner",metric:"reps",target:10,sets:3,stat:"strength",notes:"Hold bench securely; curl hips upward without swinging."},
  {id:"bench_reverse_crunch",name:"Flat-Bench Reverse Crunch",family:"Core",focus:"Abdominals / Pelvic Control",difficulty:"Beginner",metric:"reps",target:12,sets:3,stat:"strength",notes:"Bend knees and roll pelvis upward; lower slowly."}
 ];
+// V2.0.4: obliques, anti-lateral flexion and outer-hip stability.
+// These improve strength and control, not targeted fat loss.
+const SPADE_LATERAL_CORE=[
+ {id:"side_plank_hip_lift",name:"Side Plank Hip Lifts",family:"Core",focus:"Obliques / Lateral Trunk",difficulty:"Beginner",metric:"reps",target:10,sets:2,stat:"strength",notes:"Elbow under shoulder. Raise and lower hips slowly; count reps per side."},
+ {id:"suitcase_carry",name:"Single-Dumbbell Suitcase Carry",family:"Core",focus:"Obliques / Grip / Anti-Side-Bend",difficulty:"Beginner",metric:"seconds",target:30,sets:2,stat:"strength",notes:"Hold one dumbbell, walk tall without leaning. Complete time on each side; use a safe clear path."},
+ {id:"side_lying_hip_raise",name:"Side-Lying Leg Raise",family:"Legs",focus:"Outer Hip / Glute Medius",difficulty:"Beginner",metric:"reps",target:12,sets:2,stat:"strength",notes:"Lie on side and lift top leg slowly; keep pelvis stacked. Reps per side."},
+ {id:"standing_knee_elbow",name:"Standing Cross-Body Knee-to-Elbow",family:"Core",focus:"Dynamic Obliques / Coordination",difficulty:"Beginner",metric:"reps",target:10,sets:2,stat:"agility",notes:"Move slowly without yanking neck or twisting forcefully; count per side."}
+];
+exerciseLibrary.push(...SPADE_LATERAL_CORE.filter(ex=>!exerciseLibrary.some(e=>e.id===ex.id)));
 exerciseLibrary.push(...SPADE_BENCH_CORE.filter(ex=>!exerciseLibrary.some(e=>e.id===ex.id)));
 exerciseLibrary.push(...SPADE_EXTRA_MOVEMENTS.filter(ex=>!exerciseLibrary.some(e=>e.id===ex.id)));
 
@@ -1718,11 +1741,11 @@ function renderActiveWorkout(){
             <span class="set-count">${ex.completedSets.length}/${ex.sets}</span>
           </div>
           ${ex.completedSets.length?`<div class="logged-sets">${ex.completedSets.map((v,n)=>`<span>${ex.simple?"Done":`Set ${n+1}: ${v}`}</span>`).join("")}</div>`:""}
-          ${ex.skipped?`<div class="clear-chip">SKIPPED · NO XP</div>`:complete?`<div class="clear-chip">CLEAR</div>`:ex.simple?
+          ${ex.skipped?`<div class="clear-chip">SKIPPED · NO XP YET</div>`:complete?`<div class="clear-chip">CLEAR</div>`:ex.simple?
             `<button class="primary-btn simple-complete-btn" data-log-training-simple="${i}">Mark Complete</button>`:
             `<div class="set-entry"><input inputmode="decimal" id="setValue_${i}" placeholder="${ex.target} ${ex.metric}" type="number" min="0" step="0.1"><button class="primary-btn" data-log-training-set="${i}">Log Set</button></div>`
           }
-          <div class="card-actions">${!complete&&!ex.skipped&&!ex.simple&&!["Warm-Up","Cooldown"].includes(ex.phase)?`<button class="secondary-btn" data-rest-timer="60">60s Rest</button><button class="secondary-btn" data-rest-timer="90">90s Rest</button><button class="secondary-btn" data-substitute-exercise="${i}">Substitute</button><button class="secondary-btn" data-skip-training="${i}">Skip</button>`:""}</div>
+          <div class="card-actions">${ex.skipped?`<button class="secondary-btn" data-undo-skip="${i}">Undo Skip</button><button class="secondary-btn" data-substitute-exercise="${i}">Choose Replacement</button>`:!complete&&!ex.simple?`<button class="secondary-btn" data-rest-timer="60">60s Rest</button><button class="secondary-btn" data-rest-timer="90">90s Rest</button><button class="secondary-btn" data-substitute-exercise="${i}">See Alternatives</button><button class="secondary-btn" data-skip-training="${i}">Skip</button>`:!complete?`<button class="secondary-btn" data-skip-training="${i}">Skip</button>`:""}</div>
         </article>`;
       }).join("")}</div>
     </section>`;
@@ -1750,32 +1773,50 @@ function logSimpleTrainingItem(index){
   const ex=w.exercises[index];if(!ex||ex.completedSets.length>=ex.sets)return;
   ex.completedSets.push(ex.target||1);save();renderActiveWorkout();
 }
+function trainingReplacementOptions(index){
+  const w=data.training.activeWorkout;
+  if(!w||!w.exercises[index])return [];
+  const current=w.exercises[index];
+  const used=new Set(w.exercises.filter((_,i)=>i!==index).map(ex=>ex.id));
+  const words=(current.focus||"").toLowerCase().split(/[^a-z]+/).filter(x=>x.length>3);
+  const pool=exerciseLibrary.filter(ex=>ex.family===current.family&&isExerciseUnlocked(ex)&&!used.has(ex.id)&&ex.id!==current.id);
+  const score=ex=>words.filter(word=>(ex.focus||"").toLowerCase().includes(word)).length*4+(ex.difficulty===current.difficulty?2:0)-(difficultyIndex(ex.difficulty)>difficultyIndex(current.difficulty)?3:0);
+  return pool.sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
+}
 function substituteTrainingExercise(index){
   const w=data.training.activeWorkout;if(!w)return;
   const current=w.exercises[index];if(!current)return;
-  if(current.completedSets.length){toast("SETS ALREADY LOGGED · FINISH OR KEEP THIS MOVEMENT");return;}
-  const used=new Set(w.exercises.filter((_,i)=>i!==index).map(ex=>ex.id));
-  const tried=new Set(current.substitutionHistory||[]);
-  tried.add(current.id);
-  const focusWords=(current.focus||"").toLowerCase().split(/[^a-z]+/).filter(x=>x.length>3);
-  const pool=exerciseLibrary.filter(ex=>ex.family===current.family&&isExerciseUnlocked(ex)&&!used.has(ex.id)&&!tried.has(ex.id)&&difficultyIndex(ex.difficulty)<=difficultyIndex(current.difficulty));
-  pool.sort((a,b)=>{
-    const similarity=ex=>focusWords.filter(word=>(ex.focus||"").toLowerCase().includes(word)).length;
-    return similarity(b)-similarity(a);
-  });
-  if(!pool.length){toast("NO UNIQUE MATCH · USE SKIP OR KEEP THIS MOVEMENT");return;}
-  const replacement=pool[0];
+  if(current.completedSets.length){toast("SETS ALREADY LOGGED · KEEP THIS EXERCISE OR FINISH ITS SETS");return;}
+  const pool=trainingReplacementOptions(index);
+  const items=pool.map(ex=>`<button class="secondary-btn" data-choose-substitution="${index}" data-replacement-id="${esc(ex.id)}" style="width:100%;text-align:left;display:block;margin-bottom:10px;padding:14px"><strong>${esc(ex.name)}</strong><span class="meta" style="display:block">${esc(ex.focus)} · ${esc(ex.difficulty)} · ${esc(ex.metric||"reps")}</span></button>`).join("");
+  openModal("Choose Your Exercise",`
+    <p class="meta">Replacing <strong>${esc(current.name)}</strong>. Viewing options does not skip anything or change your workout. You earn workout credit when you actually complete and log the replacement.</p>
+    <div class="card-actions"><button class="secondary-btn" data-back-to-workout>Keep Original / Go Back</button></div>
+    ${items||`<p class="meta">No other unlocked ${esc(current.family)} exercises available. You can undo a skip and keep the original.</p>`}
+  `,"EXERCISE OPTIONS");
+}
+function chooseTrainingSubstitution(index,id){
+  const w=data.training.activeWorkout;if(!w)return;
+  const current=w.exercises[index];if(!current||current.completedSets.length)return;
+  const replacement=trainingReplacementOptions(index).find(ex=>ex.id===id);
+  if(!replacement){toast("THAT REPLACEMENT IS NOT AVAILABLE");return;}
   const next=clonePhaseExercise(scaleForReadiness(replacement,w.readiness.state),current.phase);
   next.sets=Math.min(current.sets,next.sets);
-  next.substitutionHistory=[...tried];
+  next.notes=next.notes||"Log actual reps or seconds for credit.";
+  next.substitutionHistory=[...(current.substitutionHistory||[]),current.id];
   w.exercises[index]=next;
-  save();renderActiveWorkout();toast(`SUBSTITUTED · ${replacement.name}`);
+  save();renderActiveWorkout();toast(`REPLACED WITH ${replacement.name} · LOG SETS TO EARN XP`);
 }
-
 function skipTrainingExercise(index){
   const w=data.training.activeWorkout;if(!w)return;
   const ex=w.exercises[index];if(!ex||ex.completedSets.length)return;
-  ex.skipped=true;save();renderActiveWorkout();toast("MOVEMENT SKIPPED · NO CREDIT AWARDED");
+  if(!confirm(`Skip ${ex.name}? You can undo this or choose a replacement later. Skipping alone earns no XP.`))return;
+  ex.skipped=true;save();renderActiveWorkout();toast("SKIPPED FOR NOW · UNDO OR REPLACE ANYTIME");
+}
+function undoTrainingSkip(index){
+  const w=data.training.activeWorkout;if(!w)return;
+  const ex=w.exercises[index];if(!ex||!ex.skipped)return;
+  ex.skipped=false;save();renderActiveWorkout();toast("EXERCISE RESTORED");
 }
 let restTimerInterval=null;
 function startRestTimer(seconds){
@@ -1867,7 +1908,7 @@ function trainingSummaryHtml(){
       <div class="quick-card"><span class="quick-label">TRAINING TIER</span><strong class="quick-value">${tier}</strong><span class="quick-subtext">${data.training.completedSessions} sessions</span></div>
       <div class="quick-card"><span class="quick-label">TECHNIQUES</span><strong class="quick-value">${unlocked}</strong><span class="quick-subtext">${exerciseLibrary.length} total</span></div>
     </div>
-    <div class="list-card"><p class="eyebrow">TODAY'S BASE PROTOCOL</p><strong>${esc(protocol.name)}</strong><p class="meta">Tuesday: full-body strength + core focus. Thursday: full-body calisthenics + mobility. Saturday OR Sunday: full-body strength + athleticism. Monday/Friday: optional short core. Wednesday: rest. Busy event days can use a shorter or moved session.</p><p class="meta">${Array.isArray(weeklyTemplates()[new Date().getDay()])?"Custom workout template saved for today. Restore Default in Weekly Templates to use the latest plan.":"Using the current default workout template."}</p></div>
+    <div class="list-card"><p class="eyebrow">TODAY'S BASE PROTOCOL</p><strong>${esc(protocol.name)}</strong><p class="meta">Tuesday: full-body + core/obliques. Thursday: calisthenics + suitcase carries + mobility. Saturday OR Sunday: full-body + outer-hip stability. Monday/Friday: optional short core. Wednesday: rest. Busy event days can use a shorter or moved session.</p><p class="meta">${Array.isArray(weeklyTemplates()[new Date().getDay()])?"Custom workout template saved for today. Restore Default in Weekly Templates to use the latest plan.":"Using the current default workout template."}</p></div>
   </div>`;
 }
 function openModal(title,html,eyebrow="SYSTEM INPUT"){
@@ -2124,6 +2165,9 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-performance-history]")){renderPerformanceHistory();return;}
   const ls=e.target.closest("[data-log-training-set]");if(ls){logTrainingSet(Number(ls.dataset.logTrainingSet));return;}
   const simple=e.target.closest("[data-log-training-simple]");if(simple){logSimpleTrainingItem(Number(simple.dataset.logTrainingSimple));return;}
+  if(e.target.closest("[data-back-to-workout]")){renderActiveWorkout();return;}
+  const choose=e.target.closest("[data-choose-substitution]");if(choose){chooseTrainingSubstitution(Number(choose.dataset.chooseSubstitution),choose.dataset.replacementId);return;}
+  const undo=e.target.closest("[data-undo-skip]");if(undo){undoTrainingSkip(Number(undo.dataset.undoSkip));return;}
   const skip=e.target.closest("[data-skip-training]");if(skip){skipTrainingExercise(Number(skip.dataset.skipTraining));return;}
   const sub=e.target.closest("[data-substitute-exercise]");if(sub){substituteTrainingExercise(Number(sub.dataset.substituteExercise));return;}
   const rt=e.target.closest("[data-rest-timer]");if(rt){startRestTimer(Number(rt.dataset.restTimer));return;}
