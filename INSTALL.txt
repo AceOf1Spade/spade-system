@@ -1,5 +1,2 @@
-SPADE SYSTEM 3.0 / First Trial (playable prototype)
-Export your existing save first via Settings. Keep a separate copy of the old site.
-Upload all app files to the same GitHub Pages path to retain browser storage. For a separate test site, use the top bar up-arrow to restore your exported JSON. Restore replaces current progress after confirmation. A local pre-restore backup is retained.
-Open in Safari online, Add to Home Screen, then open online once and test airplane mode. Weather is optional and uses fixed San Antonio city coordinates, not GPS. It is cached locally and marked stale offline. Device clock works offline. Sunrise/sunset use cached data for the matching date, otherwise approximate local hours. City weather assumes local device timezone matches San Antonio.
-Campaign is a first chapter only. Existing XP and features are retained; no private server or native app yet. No external code copied. JavaScript syntax checked; actual iPhone and network testing pending.
+SPADE SYSTEM V3.0 Genesis / First Trial
+Upload all app files to your existing GitHub Pages path. On first launch this edition removes the old SPADE save and pre-restore backup from that browser storage and starts a new campaign. Do not import old saves. Other devices or browser profiles must launch separately. Existing exported files are not deleted. Open online in Safari, add to Home Screen, then test offline. Weather is optional. iPhone testing pending.

@@ -1,5 +1,10 @@
 /* SPADE SYSTEM V1 - Local-first single page app */
-const STORAGE_KEY = "spadeSystemV1";
+const STORAGE_KEY = "spadeSystemV3Genesis";
+// Explicitly requested fresh start; only SPADE legacy saves are removed.
+if (!localStorage.getItem("spadeGenesisInitialized")) {
+  for (const key of ["spadeSystemV1", "spadeSystemV1-before-restore", "spadeEnvironmentV1"]) localStorage.removeItem(key);
+  localStorage.setItem("spadeGenesisInitialized", "1");
+}
 const VERSION = 1;
 const todayKey = () => {
   const d = new Date();
@@ -452,11 +457,11 @@ const TRAINING_PHASE_LIBRARY = {
 const defaultData = {
   version:VERSION,
   player:{name:"SPADE",title:"The Creator",level:1,xp:0,requiredXP:100,rank:"E-Rank",coins:0},
-  body:{heightFeet:5,heightInches:9,weight:148.3,goal:"Lean Athletic",history:[{date:"2026-10-05",weight:148.3}]},
-  finance:{accounts:[{id:"applecash",name:"Apple Cash",type:"cash",balance:69.44}],transactions:[],goals:[],savingsFloor:0},
+  body:{heightFeet:5,heightInches:9,weight:148.3,goal:"Lean Athletic",history:[]},
+  finance:{accounts:[{id:"applecash",name:"Apple Cash",type:"cash",balance:0}],transactions:[],goals:[],savingsFloor:0},
   companion:{name:"SHADE",stage:"Dormant",bond:0,mood:"Focused",cosmetics:["Default Mark"],equipped:["Default Mark"]},
   daily:{date:null,focus:"Balanced",quests:[],integrity:null,recommendation:null,clearAwarded:false},
-  stats:{strength:{level:5,xp:0},agility:{level:5,xp:0},endurance:{level:5,xp:0},intellect:{level:5,xp:0},discipline:{level:5,xp:0},creativity:{level:5,xp:0},charisma:{level:5,xp:0}},
+  stats:{strength:{level:1,xp:0},agility:{level:1,xp:0},endurance:{level:1,xp:0},intellect:{level:1,xp:0},discipline:{level:1,xp:0},creativity:{level:1,xp:0},charisma:{level:1,xp:0}},
   skills:{},
   weekly:{weekKey:null,quests:[]},
   customQuests:[],
@@ -475,8 +480,8 @@ const defaultData = {
     {id:"developerArc",name:"The Developer Path",progress:0,chapters:["Foundations","Builder","Freelancer"],boss:"Professional Client Project"},
     {id:"athleteArc",name:"Athlete Ascension",progress:0,chapters:["Foundation","Capacity","Control","Performance"],boss:"Athlete Assessment"}
   ],
-  lifeChapter:{name:"FALL 2026",subtitle:"The Awakening",start:"2026-10-05"},
-  timeline:[{date:"2026-10-05",text:"SPADE SYSTEM initialized."}],
+  lifeChapter:{name:"FALL 2026",subtitle:"The Awakening",start:todayKey()},
+  timeline:[],
   achievements:[],
   titles:["The Creator"],
   equippedTitle:"The Creator",
