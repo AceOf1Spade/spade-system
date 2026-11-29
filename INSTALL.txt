@@ -1,2 +1,2 @@
-SPADE SYSTEM 3.1.1 — Interface update
-Export your save first. Replace all app files in the same GitHub Pages repository and keep the same URL and installed home-screen app. Close and reopen online after deployment. The save key remains spadeSystemV3Genesis; no reset is added. The What's New dialog appears once per saved profile and can be reopened via ! or Adventure. Creatine reminders remain in-app only. JavaScript syntax and archive integrity checked; browser navigation was blocked in the test environment, so iPhone testing is still needed.
+SPADE SYSTEM 3.1.2
+Export your save first. Replace all files in the existing repository, wait for GitHub Pages deployment, then reopen online. Header should read SYSTEM ONLINE · 3.1.2. Do not delete app or clear website data. Save key unchanged. Make Money is added to today and future daily quests. Creatine reminders are in-app only.

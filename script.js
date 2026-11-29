@@ -721,6 +721,7 @@ function plannedQuestsForDay(date=todayKey()){
     quests.push(quest("fitness",`Fitness: ${names[p.weekday]}`,`Complete your planned ${names[p.weekday].toLowerCase()} session. Adjust volume to recovery and time.`,{strength:8,agility:5,discipline:5},25));
   }
   if(!p.busy)quests.push(quest("life","Life Maintenance","Spend 10 focused minutes on school, organization, finances, or a personal goal.",{intellect:5,discipline:8},15));
+  quests.push(quest("income","Make Money","Complete a paid delivery or gig, fulfill client work, or spend at least 20 focused minutes on a concrete revenue-generating business task or client outreach. Rest or skip when needed; no income minimum.",{discipline:6,intellect:6,charisma:4},20));
   return quests;
 }
 function replanToday(){
@@ -767,7 +768,11 @@ function logLifeCapture(form){
 }
 function initDaily(){
   const key=todayKey();
-  if(data.daily.date===key && data.daily.quests.length)return;
+  if(data.daily.date===key && data.daily.quests.length){
+    const income=plannedQuestsForDay(key).find(q=>q.id===`${key}_adaptive_income`);
+    if(income&&!data.daily.quests.some(q=>q.id===income.id))data.daily.quests.push(income);
+    return;
+  }
   data.daily={...data.daily,date:key,quests:plannedQuestsForDay(key),clearAwarded:false};
   data.daily.integrity="Only record what you actually did. Recovery and real-world commitments matter.";
   data.daily.recommendation="Your calendar guides your quests. Fitness, music, and life progress together.";
@@ -867,6 +872,7 @@ const QUEST_SKILL_RULES = {
   "Keyboard Training":["Typing","Focus"],
   "Skill Study":["Academics","Focus"],
   "Creative Session":["Focus","Routines"],
+  "Make Money":["Business","Finance"],
   "DJ Practice":["DJing","Focus"],
   "Eight Bars":["Songwriting","Focus"],
   "Producer's Hour":["Music Production","Focus"],
@@ -973,6 +979,7 @@ function reconcileCompletedQuestSkills(){
 
 function completeDaily(id){
   const q=data.daily.quests.find(x=>x.id===id);if(!q||q.completed)return;
+  if(q.title==="Make Money"&&!confirm("Confirm you completed paid work or meaningful revenue-generating business activity today?"))return;
   q.completed=true;addXP(q.xp);addCoins(q.coins);Object.entries(q.stats||{}).forEach(([s,v])=>addStat(s,v));
   applyQuestSkillEvidence(q,{type:"Daily",date:todayKey(),sourceId:q.id});
   data.legacy.quests++;data.questHistory.unshift({date:todayKey(),title:q.title,type:"Daily",xp:q.xp});
