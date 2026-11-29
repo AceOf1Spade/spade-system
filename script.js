@@ -1,10 +1,5 @@
 /* SPADE SYSTEM V1 - Local-first single page app */
 const STORAGE_KEY = "spadeSystemV3Genesis";
-// Explicitly requested fresh start; only SPADE legacy saves are removed.
-if (!localStorage.getItem("spadeGenesisInitialized")) {
-  for (const key of ["spadeSystemV1", "spadeSystemV1-before-restore", "spadeEnvironmentV1"]) localStorage.removeItem(key);
-  localStorage.setItem("spadeGenesisInitialized", "1");
-}
 const VERSION = 1;
 const todayKey = () => {
   const d = new Date();
