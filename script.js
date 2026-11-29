@@ -988,7 +988,7 @@ function completeDaily(id){
   if(/creative|dj|bars|producer/i.test(q.title)){progressWeekly("Creator Cycle");}
   const done=data.daily.quests.filter(x=>x.completed).length;
   if(done===data.daily.quests.length&&!data.daily.clearAwarded){data.daily.clearAwarded=true;addXP(30);addCoins(3);companionBond(2);awardDailyClearSkill(todayKey());toast("DAILY CLEAR · +30 XP · +3 COINS · +2 BOND");}
-  initAchievements();save();renderAll();
+  initAchievements();save();renderAll();if(window.spadeReward){const lines=[`Player XP +${q.xp}`,`System coins +${q.coins}`,...Object.entries(q.stats||{}).map(([k,v])=>`${k} XP +${v}`),...questSkillNames(q).map(k=>`${k} · practice evidence recorded`)];if(done===data.daily.quests.length)lines.push('Daily clear · +30 XP, +3 coins, +2 bond. Bonus choice available on Home.');window.spadeReward(q.title+' complete',lines);}
 }
 function progressWeekly(title){
   const q=data.weekly.quests.find(x=>x.title===title);if(!q||q.completed)return;
@@ -1026,7 +1026,7 @@ function renderQuestTab(tab="daily"){
 }
 function completeCustom(id){
   const q=data.customQuests.find(x=>x.id===id);if(!q||q.completed)return;
-  q.completed=true;const xp={Easy:10,Normal:20,Challenging:30,Hard:40,"Very Hard":60,Elite:75}[q.difficulty]||20;addXP(xp);addCoins(q.difficulty==="Hard"?2:1);addStat(q.stat||"discipline",Math.max(5,Math.round(xp*.6)));applyQuestSkillEvidence(q,{type:"Custom",date:todayKey(),sourceId:q.id});data.legacy.quests++;data.questHistory.unshift({date:todayKey(),title:q.name,type:"Custom",xp});if(q.type==="Boss"){createBossFromQuest(q);}save();renderAll();toast(`QUEST COMPLETE · +${xp} XP`);
+  q.completed=true;const xp={Easy:10,Normal:20,Challenging:30,Hard:40,"Very Hard":60,Elite:75}[q.difficulty]||20;addXP(xp);addCoins(q.difficulty==="Hard"?2:1);addStat(q.stat||"discipline",Math.max(5,Math.round(xp*.6)));applyQuestSkillEvidence(q,{type:"Custom",date:todayKey(),sourceId:q.id});data.legacy.quests++;data.questHistory.unshift({date:todayKey(),title:q.name,type:"Custom",xp});if(q.type==="Boss"){createBossFromQuest(q);}save();renderAll();toast(`QUEST COMPLETE · +${xp} XP`);if(window.spadeReward)window.spadeReward(q.name+" complete",[`Player XP +${xp}`,`System coins +${q.difficulty==="Hard"?2:1}`,`${q.stat||"discipline"} XP +${Math.max(5,Math.round(xp*.6))}`]);
 }
 
 const SYSTEM_BOSS_TEMPLATES = [

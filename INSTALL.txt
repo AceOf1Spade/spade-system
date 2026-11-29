@@ -1,4 +1,2 @@
-SPADE SYSTEM 3.1.3
-Export your save first. Replace all files in the existing repository, wait for GitHub Pages deployment, then reopen online. Header should read SYSTEM ONLINE · 3.1.3. Do not delete app or clear website data. Save key unchanged. Make Money is added to today and future daily quests. Creatine reminders are in-app only.
-
-Campaign and equipment UI update; existing wins and gear retained.
+SPADE SYSTEM 3.2.0
+Export your save first. Replace repository files with these files. Keep the same URL and do not clear storage. Open online after deployment. Existing save key unchanged.
