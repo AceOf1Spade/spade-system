@@ -1,5 +1,5 @@
-const CACHE="spade-awakening-preview-4";
-const ASSETS=["./rpg.js?v=3.1-outpost-1","./", "./index.html", "./awakening.js?v=3.1-outpost-1", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./style.css?v=3.1-outpost-1", "./script.js?v=3.1-outpost-1"];
+const CACHE="spade-awakening-preview-5";
+const ASSETS=["./rpg.js?v=3.1.1-interface","./", "./index.html", "./awakening.js?v=3.1.1-interface", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./style.css?v=3.1.1-interface", "./script.js?v=3.1.1-interface"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('spade-awakening-preview-')&&k!==CACHE).map(k=>caches.delete(k))))));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return; if(!ASSETS.some(a=>new URL(a,self.registration.scope).href===e.request.url)&&e.request.mode!=='navigate')return; e.respondWith(fetch(e.request).then(r=>{if(r.ok){const copy=r.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(e.request,copy)));}return r;}).catch(async()=>await caches.match(e.request)|| (e.request.mode==='navigate'?await caches.match(new URL('./index.html',self.registration.scope).href):Response.error())||Response.error()));});

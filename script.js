@@ -2121,7 +2121,7 @@ let currentPage="home",activeQuestTab="daily",activeJourneyTab="goals",activeSha
 function updateAddButton(page){
   const btn=document.getElementById("addButton");
   if(!btn)return;
-  const hide=page==="shade";
+  const hide=page==="shade"||page==="rpg";
   btn.classList.toggle("is-hidden",hide);
   btn.setAttribute("aria-hidden",hide?"true":"false");
 }
