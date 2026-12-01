@@ -1595,39 +1595,81 @@ function spadeTemplateExercise(id,phase,sets,target,readiness){
   }
   if(!chosen)return null;
   const item=clonePhaseExercise(scaleForReadiness(chosen,readiness.state),phase);
-  item.sets=readiness.state==="Reduced"&&!["Warm-Up","Cooldown","Mobility"].includes(item.family)?Math.min(sets,2):sets;
-  item.target=readiness.state==="Reduced"&&item.metric==="reps"?Math.max(3,Math.round(target*.8)):target;
+  item.sets=readiness.state==="High"&&["Push","Pull","Legs"].includes(item.family)?Math.min(4,sets+1):readiness.state==="Reduced"&&!["Warm-Up","Cooldown","Mobility"].includes(item.family)?Math.min(sets,2):sets;
+  const base=chosen.id===id?target:chosen.target;
+  item.target=readiness.state==="Reduced"&&["reps","seconds"].includes(item.metric)?Math.max(1,Math.round(base*.8)):base;
   if(chosen.notes&&!item.notes)item.notes=chosen.notes;
   if(chosen.id!==id)item.notes=`Progression toward ${ex.name}`;
   return item;
 }
+function trainingEstimate(exercises){
+  return Math.ceil(exercises.reduce((n,e)=>n+45+e.sets*(e.metric==='seconds'?e.target:e.metric==='minutes'?60*e.target:4*e.target)+Math.max(0,e.sets-1)*(e.simple||e.family==='Mobility'?20:e.family==='Core'||e.family==='Balance'?60:90),0)/60);
+}
+function sorenessAllows(e,r){
+  if(r.soreness<2||!r.soreArea||r.soreArea==='all')return true;
+  const text=(e.name+' '+e.focus).toLowerCase();
+  if(r.soreArea==='upper')return !['Push','Pull','Combat'].includes(e.family)&&! /shoulder|chest|scapular|lat stretch|arm circle|hang|plank|bird dog|carry|thoracic/.test(text);
+  if(r.soreArea==='lower')return !['Legs','Conditioning','Combat','Balance'].includes(e.family)&&! /hip|ankle|squat|lunge|hamstring|calf|leg raise|knee raise|frog|jog|walk|carry|garhammer|reverse crunch/.test(text);
+  if(r.soreArea==='core')return !['Core','Combat'].includes(e.family)&&! /plank|core|carry|rotation|dead bug|bird dog|romanian deadlift|goblet/.test(text);
+  return true;
+}
 function spadeStructuredWorkout(day,readiness){
-  const groups=templateForDay(day);
+  const recovery=readiness.state==='Recovery', minutes=Number(readiness.time||60);
+  const groups=recovery?[["Gentle Recovery",[["warm_easy_cardio",1,180],["cat_cow",1,8],["hip_9090",1,10],["shoulder_cars",1,5],["cool_breath",1,5]]]]:templateForDay(day);
   if(!groups)return null;
-  const minutes=Number(readiness.time||60);
-  // Shorter sessions retain the order and identity of each training block.
-  // Preserve all blocks. Only trim uncustomized sessions on shorter days.
   const customized=Array.isArray(weeklyTemplates()[day]);
-  const ratio=(customized||day===0||day===3)?1:Math.min(1,Math.max(.38,minutes/(SPADE_TRAINING_MINUTES[day]||45)));
-  const seen=new Set();
-  const exercises=[];
-  groups.forEach(([phase,entries],groupIndex)=>{
-    const cap=(customized||day===2&&phase==="Inside · Core Focus")?entries.length:Math.max(1,Math.min(entries.length,Math.ceil(entries.length*ratio)));
-    entries.slice(0,cap).forEach(([id,sets,target])=>{
-      const item=spadeTemplateExercise(id,phase,sets,target,readiness);
-      if(!item)return;
-      // Different phases can use a movement for distinct purposes (warm-up vs working sets).
-      // Avoid duplicated working movements from regression substitutions.
-      if(seen.has(item.id)&&!["Warm-Up","Cooldown"].includes(phase)){
-        const original=exerciseLibrary.find(e=>e.id===id);
-        if(original && isExerciseUnlocked(original))return;
-        return;
-      }
-      if(!["Warm-Up","Cooldown"].includes(phase))seen.add(item.id);
-      exercises.push(item);
-    });
+  const exercises=[], seen=new Set();
+  const estimate=()=>trainingEstimate(exercises);
+  const work=e=>!e.simple&&!['Mobility','Warm-Up','Cooldown'].includes(e.family);
+  const add=(id,phase,sets,target,extra=false)=>{
+    const item=spadeTemplateExercise(id,phase,sets,target,readiness);
+    if(!item||seen.has(item.id)||!sorenessAllows(item,readiness))return false;
+    if(extra&&item.id!==id)return false;
+    item.sets=sets;
+    if(item.simple)item.sets=1;
+    if(readiness.state==='Reduced'&&work(item))item.sets=Math.min(2,item.sets);
+    if(extra){item.notes=[item.notes,'Additional time / readiness block'].filter(Boolean).join(' · ');item.extension=true;}
+    exercises.push(item);seen.add(item.id);return true;
+  };
+  const short=minutes<=30;
+  groups.forEach(([phase,entries])=>{
+    const cap=recovery?entries.length:short?1:minutes<=45?Math.max(1,Math.ceil(entries.length*.7)):entries.length;
+    entries.slice(0,cap).forEach(([id,sets,target])=>add(id,phase,short?Math.min(sets,2):sets,target));
   });
-  return exercises;
+  // Keep one movement per primary family where possible; trim extras before anchor sets.
+  while(estimate()>minutes){
+    const i=exercises.findLastIndex(e=>work(e)&&exercises.some(x=>x!==e&&x.family===e.family));
+    if(i>=0){seen.delete(exercises[i].id);exercises.splice(i,1);continue;}
+    const e=exercises.filter(e=>work(e)&&e.sets>1).sort((a,b)=>b.sets-a.sets)[0];
+    if(e){e.sets--;continue;}
+    const j=exercises.findLastIndex(e=>e.family==='Mobility'&&exercises.filter(x=>x.family==='Mobility').length>1);
+    if(j>=0){seen.delete(exercises[j].id);exercises.splice(j,1);continue;}
+    if(exercises.length>1){seen.delete(exercises.at(-1).id);exercises.pop();continue;}break;
+  }
+  if(!customized&&!recovery&&SPADE_LIFT_DAYS.includes(day)&&minutes>=40){
+    const high=readiness.state==='High', good=readiness.state==='Good';
+    const extras=day===2?[["dumbbell_lateral_raise","Strength Accessories",2,12],["hammer_curl","Strength Accessories",2,10],["dead_bug","Inside · Core Focus",2,8],["calf_raise","Strength Accessories",2,15]]:day===4?[["single_leg_stand","Skills · Control + Balance",2,30],["glute_bridge","Legs · Bodyweight Control",2,12],["dead_bug","Inside · Core",2,8],["hammer_curl","Strength Accessories",2,10]]:[["hammer_curl","Strength Accessories",2,10],["single_leg_stand","Skills · Control + Balance",2,30],["calf_raise","Strength Accessories",2,15],["dead_bug","Inside · Core",2,8]];
+    const mobility=[["ankle_rocks","Inside · Mobility",1,10],["thoracic_rotations","Inside · Mobility",1,6],["cat_cow","Inside · Mobility",1,8],["hip_9090","Inside · Mobility",1,10]];
+    const conditioning=[["bag_jab","Boxing · Technique",2,60],["steady_jog","Conditioning",1,5]];
+    let count=0;const limit=minutes>=75?5:minutes>=60?3:1;
+    const candidates=high?[...extras.slice(0,2),...conditioning,...extras.slice(2),...mobility]:good?[...extras.slice(0,1),...mobility,...extras.slice(1)]:mobility;
+    for(const [id,phase,sets,target] of candidates){
+      if(count>=limit)break;
+      if(add(id,phase,sets,target,true)){
+        if(estimate()>minutes){seen.delete(exercises.at(-1).id);exercises.pop();}else count++;
+      }
+    }
+    if(high&&minutes>=60){const e=exercises.find(e=>!e.extension&&['Push','Pull','Legs'].includes(e.family)&&e.sets<4);if(e){e.sets++;if(estimate()>minutes)e.sets--;}}
+    if(high||good){let upgrades=0;for(const e of exercises.filter(e=>!e.extension&&work(e)&&['Push','Pull','Legs'].includes(e.family))){
+      const prev=[...data.workouts].reverse().map(w=>w.exerciseLog?.find(x=>x.id===e.id)).find(Boolean);
+      if(upgrades>=2||!prev?.completedSets?.length||prev.completedSets.length<prev.sets||!prev.completedSets.every(v=>v>=prev.target)||!['reps','seconds'].includes(e.metric))continue;
+      const step=e.metric==='seconds'?5:1,before=e.target;e.target=Math.max(before,Math.min(before+step,Number(prev.target)+step));
+      if(estimate()>minutes)e.target=before;else if(e.target>before){upgrades++;e.notes=[e.notes,'Progression from previous completed targets'].filter(Boolean).join(' · ');}
+    }}
+  }
+  // Place added strength/technique before private mobility/core and cooldown.
+  const order=e=>e.phase==='Cooldown'?4:e.phase.startsWith('Inside')||e.phase==='Mobility'?3:e.phase==='Warm-Up'?0:e.phase.includes('Finisher')||e.phase.includes('Boxing')||e.phase==='Conditioning'?2:1;
+  return exercises.sort((a,b)=>order(a)-order(b));
 }
 function generateRecommendedWorkout(readiness){
   ensureTraining();
@@ -1703,6 +1745,10 @@ function activateRecoveryDay(){
 }
 function openReadinessCheck(){
   ensureTraining();
+  const day=new Date().getDay();
+  const last=[...data.workouts].reverse().find(w=>w.name?.includes('Full Body')&&w.date);
+  const age=last?(Date.parse(todayKey())-Date.parse(last.date))/86400000:Infinity;
+  const suggested=SPADE_LIFT_DAYS.includes(day)&&age>=1&&age<=3&&last.name.includes(SPADE_SESSION_NAMES[day])?(day===2?6:day===4?2:4):day;
   openModal("Training Readiness",`<form id="readinessForm">
     <div class="list-card"><strong>SHADE Calibration</strong><p class="meta">Your answers change today's workout. Recovery is valid progression.</p><div class="card-actions"><button class="secondary-btn" type="button" data-activate-recovery>Make Today a Recovery Day</button></div></div>
     <div class="form-grid" style="margin-top:14px">
@@ -1713,11 +1759,12 @@ function openReadinessCheck(){
         <option value="0">0 · Fresh</option><option value="1" selected>1 · Mild</option><option value="2">2 · Noticeable</option><option value="3">3 · Very Sore</option>
       </select></div>
     </div>
+    <div class="field"><label>Where are you sore?</label><select name="soreArea"><option value="all">General / none</option><option value="upper">Upper body</option><option value="lower">Lower body</option><option value="core">Core</option></select><p class="meta">Noticeable soreness avoids loading the selected area. Very sore or drained means gentle recovery. Stop if a movement hurts.</p></div>
     <div class="field"><label>Today's Session</label><select name="sessionDay">
-      <option value="${new Date().getDay()}">${SPADE_LIFT_DAYS.includes(new Date().getDay())?"Scheduled: "+SPADE_SESSION_NAMES[new Date().getDay()]:"Recovery / No scheduled lifting"}</option>
-      ${SPADE_LIFT_DAYS.filter(d=>d!==new Date().getDay()).map(d=>`<option value="${d}">${new Date().getDay()===0&&d===6?"Sunday alternative":"Choose"}: ${SPADE_SESSION_NAMES[d]}</option>`).join("")}
+      <option value="${new Date().getDay()}" ${suggested===day?"selected":""}>${SPADE_LIFT_DAYS.includes(new Date().getDay())?"Scheduled: "+SPADE_SESSION_NAMES[new Date().getDay()]:"Recovery / No scheduled lifting"}</option>
+      ${SPADE_LIFT_DAYS.filter(d=>d!==new Date().getDay()).map(d=>`<option value="${d}" ${suggested===d?"selected":""}>${suggested===d?"Suggested alternative · ":""}${new Date().getDay()===0&&d===6?"Sunday alternative":"Choose"}: ${SPADE_SESSION_NAMES[d]}</option>`).join("")}
       ${[1,5].includes(new Date().getDay())?"":`<option value="1">Optional 10–12 min Core + Mobility</option>`}
-    </select><p class="meta">If a gig changes your week, choose the missed session here. Avoid stacking hard full-body sessions on consecutive days.</p></div>
+    </select><p class="meta">If you recently completed the scheduled session, another full-body template may be suggested. You can override it. Avoid stacking hard full-body sessions on consecutive days.</p></div>
     <div class="field"><label>Time Available</label><select name="time">${[15,20,30,40,45,50,60,75,90].map(n=>`<option value="${n}" ${n===(dayInfo().busy?20:SPADE_TRAINING_MINUTES[new Date().getDay()]||45)?"selected":""}>${n} min</option>`).join("")}</select></div>
     <button class="primary-btn" type="submit">Generate Today's Training</button>
   </form>`,"TRAINING ENGINE");
@@ -1760,7 +1807,7 @@ function renderActiveWorkout(){
 
   openModal(w.name,`
     <div class="training-header-card">
-      <div><p class="eyebrow">ACTIVE TRAINING</p><h3>${esc(w.readiness.state)} Readiness · ${esc(w.capabilityTier||w.tier)} Capability</h3><p class="meta">${esc(w.durationProfile||"Session")} · Target ${w.targetMinutes||w.readiness.time} min · ${done}/${total} items logged</p></div>
+      <div><p class="eyebrow">ACTIVE TRAINING</p><h3>${esc(w.readiness.state)} Readiness · ${esc(w.capabilityTier||w.tier)} Capability</h3><p class="meta">${esc(w.durationProfile||"Session")} · Target ${w.targetMinutes||w.readiness.time} min · ${done}/${total} items logged</p><p class="meta">${w.exercises.length} movements · estimated ${trainingEstimate(w.exercises)} min including rest · ${w.exercises.filter(e=>e.extension).length} added movements</p></div>
       <button class="secondary-btn" data-abandon-workout>Regenerate</button>
     </div>
     <div class="training-progress"><div style="width:${total?done/total*100:0}%"></div></div>
@@ -2110,7 +2157,7 @@ function redeemReward(id){
 
 function handleForms(e){
   if(e.target.id==="quickCaptureForm"){e.preventDefault();logLifeCapture(e.target);return;}
-  if(e.target.id==="readinessForm"){e.preventDefault();const f=new FormData(e.target);generateRecommendedWorkout({energy:Number(f.get("energy")),soreness:Number(f.get("soreness")),time:Number(f.get("time")),sessionDay:Number(f.get("sessionDay"))});renderActiveWorkout();return;}
+  if(e.target.id==="readinessForm"){e.preventDefault();const f=new FormData(e.target);generateRecommendedWorkout({energy:Number(f.get("energy")),soreness:Number(f.get("soreness")),time:Number(f.get("time")),soreArea:String(f.get("soreArea")||"all"),sessionDay:Number(f.get("sessionDay"))});renderActiveWorkout();return;}
   if(e.target.id==="historicalWorkoutForm"){e.preventDefault();if(importHistoricalWorkout(e.target)){closeModal();toast("PERFORMANCE IMPORTED · BASELINES UPDATED");}return;}
   if(e.target.id==="skillProgressForm"){e.preventDefault();const f=new FormData(e.target);recordSkillProgress(e.target.dataset.skillId,Number(f.get("minutes")||1),Number(f.get("quality")||2),f.get("result")||"",f.get("notes")||"");closeModal();toast("SKILL PROGRESS RECORDED");return;}
   if(e.target.id==="questForm"){e.preventDefault();const f=new FormData(e.target);data.customQuests.unshift({id:uid("q"),name:f.get("name"),category:f.get("category"),type:f.get("type"),difficulty:f.get("difficulty"),stat:f.get("stat"),date:f.get("date"),notes:f.get("notes"),completed:false});save();closeModal();renderQuestTab("custom");toast("QUEST ADDED");}
@@ -2179,7 +2226,7 @@ document.addEventListener("click",e=>{
   const sub=e.target.closest("[data-substitute-exercise]");if(sub){substituteTrainingExercise(Number(sub.dataset.substituteExercise));return;}
   const rt=e.target.closest("[data-rest-timer]");if(rt){startRestTimer(Number(rt.dataset.restTimer));return;}
   if(e.target.closest("[data-finish-training]")){finishActiveWorkout();return;}
-  if(e.target.closest("[data-abandon-workout]")){data.training.activeWorkout=null;save();openReadinessCheck();return;}
+  if(e.target.closest("[data-abandon-workout]")){if(data.training.activeWorkout?.exercises.some(x=>x.completedSets.length)){toast("FINISH LOGGED TRAINING BEFORE REGENERATING");return;}data.training.activeWorkout=null;save();openReadinessCheck();return;}
   const aw=e.target.closest("[data-add-water]");if(aw){data.nutrition.water+=Number(aw.dataset.addWater);save();renderNutritionModal();renderAll();return;}
   const br=e.target.closest("[data-buy-reward]");if(br){redeemReward(br.dataset.buyReward);return;}
   const tab=e.target.closest(".tab");if(tab){
